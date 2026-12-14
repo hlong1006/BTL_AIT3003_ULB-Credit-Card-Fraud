@@ -59,20 +59,21 @@ Dựng 49 snapshot có hướng bằng NetworkX và trích xuất 11 đặc trư
 | **GraphSAGE (P3, best run)** | GNN | 0.5764 *(multi-seed: 0.646±0.013)* | 0.4127 | 0.5594 | 0.0232 |
 | **Isolation Forest (P0)** | Unsupervised | 0.2465 | 0.3079 | 0.4443 | 0.0180 |
 | **Autoencoder (P0)** | Unsupervised | 0.1231 | 0.1921 | 0.2784 | 0.0116 |
+| **Local Outlier Factor (P0)** | Unsupervised | 0.0495 | 0.0750 | 0.0898 | 0.0445 |
 
-*(Nguồn: `outputs/tables/master_model_comparison.csv`, `tabular_benchmark.csv`, `gnn_benchmark.csv`, `hybrid_benchmark.csv`)*
+*(Nguồn: `outputs/tables/master_model_comparison.csv`, `tabular_benchmark.csv`, `gnn_benchmark.csv`, `hybrid_benchmark.csv`, `p2_extra_graph_features_benchmark.csv`, `unsupervised_results.csv`)*
 
 #### Kiểm chứng giả thuyết & Trả lời RQ2:
 1. **Mô hình cây trên 165 feature vượt trội GNN thuần** (PR-AUC ~0.786 vs GraphSAGE ~0.646, GCN ~0.404, GAT ~0.195).
-2. **Kiểm chứng nguyên nhân qua `local93` vs `full165` và SHAP:**
+2. **Kiểm chứng nguyên nhân qua `local93` vs `full165`, 2-hop, DeepWalk/SVD và SHAP:**
    - Thêm 72 feature tổng hợp láng giềng 1-hop đẩy XGBoost Test PR-AUC từ **0.7511** (`local93`) lên **0.7853** (`full165`).
    - TreeSHAP trên `full165` cho thấy 72 feature tổng hợp chiếm **38.0%** tổng độ quan trọng `|SHAP|` (local chiếm **62.0%**). Điều này xác nhận 72 feature tổng hợp đã thực hiện sẵn phần lớn vai trò message passing 1-hop.
-   - Thêm feature cấu trúc của P1 vào `local93` (`local93+graph`) giúp XGBoost tăng PR-AUC từ **0.7511** lên **0.7698** và RandomForest tăng F1 lên **0.7958**, nhưng chưa thay thế hoàn toàn được 72 feature tổng hợp gốc (SHAP nhóm graph chiếm 3.6%).
+   - Bổ sung Bước 6 (`src/graph_features_extra.py`): thêm feature cấu trúc P1 (`local93+graph`: PR-AUC **0.7698**), tổng hợp láng giềng 2-hop (`local93+2hop`: PR-AUC **0.7688**, F1 **0.7008**), hoặc embedding DeepWalk/NetMF SVD theo từng snapshot (`local93+deepwalk_emb`: PR-AUC **0.7675**) đều cải thiện rõ rệt so với `local93` (**0.7511**). Khi kết hợp cả 3 (`local93+graph+2hop+deepwalk`), PR-AUC đạt **0.7724**, và khi ghép thêm vào `full165` (`full165+graph+2hop+deepwalk`, 225 chiều), Test PR-AUC đạt **0.7942 ± 0.0007**, vượt qua `full165` thuần (**0.7853 ± 0.0031**).
 3. **Kiểm chứng Over-smoothing trên GNN (1–4 lớp):**
    - Với **VanillaGCN** và **Skip-GCN**, Test PR-AUC đạt đỉnh ở **2 lớp** (0.272 và 0.421) rồi giảm rõ rệt ở 3–4 lớp (còn 0.199 và 0.316) $\to$ có dấu hiệu over-smoothing.
    - Với **GraphSAGE**, Test PR-AUC tăng tới **3 lớp** (**0.640**, F1 **0.422**) rồi mới giảm ở 4 lớp (0.584).
 4. **Hybrid (XGB + GNN embedding) không thắng Tabular thuần:** Dưới cả 2 giao thức đánh giá — Protocol A chuẩn (PR-AUC 0.7676 vs 0.7853) và Protocol B *clean-fit* chống rò rỉ embedding trên ts 29–32 (PR-AUC 0.7665 vs 0.7823) — việc ghép embedding GNN 128 chiều không cải thiện được chất lượng trên tập test do embedding đã overfit nhẹ theo phân phối giai đoạn train.
-5. **Unsupervised (Isolation Forest / Autoencoder):** Không dùng nhãn chỉ đạt PR-AUC 0.123–0.247, kém xa supervised, xác nhận tín hiệu nhãn là thiết yếu cho bài toán AML này.
+5. **Unsupervised (Isolation Forest / Autoencoder / LOF):** Không dùng nhãn chỉ đạt PR-AUC 0.050–0.247 (Isolation Forest cao nhất **0.2465**, Autoencoder **0.1231**, LOF **0.0495**), kém xa supervised, xác nhận tín hiệu nhãn là thiết yếu cho bài toán AML này.
 
 ---
 

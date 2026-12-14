@@ -54,6 +54,7 @@ def build_master_comparison(data, probs_map):
     for uname, upath in [
         ("P0_Unsup_IsolationForest", PRED_DIR / "isolation_forest_scores.npy"),
         ("P0_Unsup_Autoencoder", PRED_DIR / "autoencoder_scores.npy"),
+        ("P0_Unsup_LOF", PRED_DIR / "lof_scores.npy"),
     ]:
         if upath.exists():
             sc = np.load(upath).astype(np.float64).reshape(-1)
