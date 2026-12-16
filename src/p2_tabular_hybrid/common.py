@@ -12,7 +12,7 @@ import pandas as pd
 
 from sklearn.metrics import average_precision_score, confusion_matrix, roc_auc_score
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 DATA_PATH = ROOT / "data" / "processed" / "processed_data.npz"
 _P1_GRAPH_PATH = ROOT / "outputs" / "tables" / "graph_features.parquet"
 GRAPH_FEAT_PATH = _P1_GRAPH_PATH if _P1_GRAPH_PATH.exists() else ROOT / "data" / "external" / "graph_features.parquet"

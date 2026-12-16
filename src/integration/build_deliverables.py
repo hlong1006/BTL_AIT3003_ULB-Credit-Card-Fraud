@@ -18,7 +18,7 @@ from pptx.util import Inches as PInches, Pt as PPt
 from pptx.dml.color import RGBColor as PRGBColor
 from pptx.enum.text import PP_ALIGN
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 REPORT_DIR = ROOT / "report"
 TABLE_DIR = ROOT / "outputs" / "tables"
 FIG_DIR = ROOT / "outputs" / "figures"

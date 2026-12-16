@@ -34,7 +34,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.utils.extmath import randomized_svd
 import xgboost as xgb
 
-from src import p2_common as C
+from src.p2_tabular_hybrid import common as C
 
 SEEDS = [42, 123, 456]
 

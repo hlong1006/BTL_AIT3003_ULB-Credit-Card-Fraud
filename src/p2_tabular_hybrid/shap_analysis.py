@@ -21,7 +21,7 @@ except ImportError:
 import xgboost as xgb
 from sklearn.metrics import precision_recall_curve
 
-from src import p2_common as C
+from src.p2_tabular_hybrid import common as C
 
 CONFIGS = ["full165", "local93+graph"]
 N_BG = 3000          # random labeled test nodes used for global SHAP (+ all FN/TP below)

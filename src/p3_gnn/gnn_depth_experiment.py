@@ -15,7 +15,7 @@ Outputs:
 
 import os
 import sys
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 import random
 import numpy as np
 import pandas as pd
@@ -26,7 +26,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from sklearn.metrics import average_precision_score, f1_score, precision_score, recall_score
 
-from src.models.gnn import build_gnn_model
+from src.p3_gnn.gnn import build_gnn_model
 
 
 def set_seed(seed=42):

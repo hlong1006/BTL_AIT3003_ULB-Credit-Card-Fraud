@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 import xgboost as xgb
 
-from src import p2_common as C
+from src.p2_tabular_hybrid import common as C
 
 HYBRID_CFGS = ["local93+gnn", "full165+gnn", "local93+graph+gnn"]
 TAB_CFGS = ["local93", "full165", "local93+graph"]

@@ -11,7 +11,7 @@ Supports:
 
 import os
 import sys
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 import time
 import json
 import random
@@ -34,7 +34,7 @@ from sklearn.metrics import (
     auc
 )
 
-from src.models.gnn import build_gnn_model
+from src.p3_gnn.gnn import build_gnn_model
 
 
 def set_seed(seed=42):

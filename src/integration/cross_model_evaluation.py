@@ -16,11 +16,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from src.metrics import evaluate_binary_classifier
-from src.drift import load_data, TEST_TIMESTEPS, VAL_TIMESTEPS
-from src.streaming import select_threshold_f1, select_threshold_cost, COST_RATIOS, C_FP
+from src.p0_data_cost.metrics import evaluate_binary_classifier
+from src.p4_drift_streaming.drift import load_data, TEST_TIMESTEPS, VAL_TIMESTEPS
+from src.p4_drift_streaming.streaming import select_threshold_f1, select_threshold_cost, COST_RATIOS, C_FP
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 TABLE_DIR = ROOT / "outputs" / "tables"
 FIG_DIR = ROOT / "outputs" / "figures"
 PRED_DIR = ROOT / "outputs" / "predictions"

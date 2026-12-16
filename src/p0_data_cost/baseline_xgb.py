@@ -8,7 +8,7 @@ import xgboost as xgb
 
 from xgboost import XGBClassifier
 
-from src.metrics import (
+from src.p0_data_cost.metrics import (
     evaluate_binary_classifier,
     print_metrics
 )
@@ -18,7 +18,7 @@ from src.metrics import (
 # 1. PROJECT CONFIGURATION
 # =========================================================
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 DATA_PATH = (
     PROJECT_ROOT

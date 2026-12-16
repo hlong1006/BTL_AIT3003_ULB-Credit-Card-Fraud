@@ -19,7 +19,7 @@ from sklearn.metrics import precision_recall_curve
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from src import p2_common as C
+from src.p2_tabular_hybrid import common as C
 
 CONFIGS = ["local93", "full165", "local93+graph", "full165+graph"]
 GRIDS = {

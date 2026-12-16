@@ -25,9 +25,9 @@ from sklearn.metrics import precision_recall_curve
 from sklearn.neighbors import LocalOutlierFactor
 from sklearn.preprocessing import StandardScaler
 
-from src.metrics import evaluate_binary_classifier
+from src.p0_data_cost.metrics import evaluate_binary_classifier
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_PATH = PROJECT_ROOT / "data" / "processed" / "processed_data.npz"
 OUT_DIR = PROJECT_ROOT / "outputs"
 PRED_DIR = OUT_DIR / "predictions"

@@ -11,7 +11,7 @@ Outputs:
 
 import os
 import sys
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -23,7 +23,7 @@ import torch.nn.functional as F
 from torch_geometric.utils import k_hop_subgraph
 from torch_geometric.explain import Explainer, GNNExplainer
 
-from src.models.gnn import build_gnn_model
+from src.p3_gnn.gnn import build_gnn_model
 
 
 class ModelWrapper(nn.Module):

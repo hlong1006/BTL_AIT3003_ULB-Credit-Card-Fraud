@@ -32,14 +32,14 @@ from scipy.stats import ks_2samp
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
 
-from src.metrics import evaluate_binary_classifier
+from src.p0_data_cost.metrics import evaluate_binary_classifier
 
 
 # =========================================================
 # 1. PROJECT CONFIGURATION
 # =========================================================
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 DATA_PATH = PROJECT_ROOT / "data" / "processed" / "processed_data.npz"
 

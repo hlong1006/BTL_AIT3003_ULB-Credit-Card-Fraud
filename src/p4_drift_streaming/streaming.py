@@ -38,8 +38,8 @@ from xgboost import XGBClassifier
 
 from river import drift, forest, tree
 
-from src.metrics import evaluate_binary_classifier
-from src.drift import (
+from src.p0_data_cost.metrics import evaluate_binary_classifier
+from src.p4_drift_streaming.drift import (
     TABLE_DIR,
     FIGURE_DIR,
     TEST_TIMESTEPS,

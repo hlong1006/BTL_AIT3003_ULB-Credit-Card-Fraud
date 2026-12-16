@@ -32,17 +32,17 @@ import subprocess
 
 # Allow running both as `python -m src.p4_pipeline` and `python src/p4_pipeline.py`.
 sys.path.insert(
-    0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 )
 
-from src.drift import (
+from src.p4_drift_streaming.drift import (
     FIGURE_DIR,
     TABLE_DIR,
     run_drift_analysis,
     print_section,
     create_output_directories,
 )
-from src.streaming import (
+from src.p4_drift_streaming.streaming import (
     run_streaming_experiments,
     save_streaming_outputs,
     run_seed_robustness,

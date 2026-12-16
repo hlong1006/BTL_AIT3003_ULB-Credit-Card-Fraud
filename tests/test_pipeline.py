@@ -138,3 +138,38 @@ def test_streamlit_visualization_helpers():
     fig_shap = local_shap_figure(m, X_full[node_idx], feature_names_165(), top_k=10)
     assert isinstance(fig_shap, go.Figure)
     assert len(fig_shap.data) == 1
+
+
+def test_subpackage_imports_and_roots():
+    import importlib
+    import py_compile
+
+    modules = [
+        ("src.p0_data_cost.data", "PROJECT_ROOT"),
+        ("src.p0_data_cost.baseline_xgb", "PROJECT_ROOT"),
+        ("src.p0_data_cost.unsupervised", "PROJECT_ROOT"),
+        ("src.p0_data_cost.autoencoder", "PROJECT_ROOT"),
+        ("src.p0_data_cost.lof_baseline", "PROJECT_ROOT"),
+        ("src.p0_data_cost.compare_baselines", "PROJECT_ROOT"),
+        ("src.p0_data_cost.cost", "PROJECT_ROOT"),
+        ("src.p2_tabular_hybrid.common", "ROOT"),
+        ("src.p2_tabular_hybrid.tabular", None),
+        ("src.p2_tabular_hybrid.graph_features_extra", None),
+        ("src.p2_tabular_hybrid.hybrid", None),
+        ("src.p2_tabular_hybrid.shap_analysis", None),
+        ("src.p4_drift_streaming.drift", "PROJECT_ROOT"),
+        ("src.p4_drift_streaming.streaming", None),
+        ("src.p4_drift_streaming.pipeline", None),
+        ("src.integration.cross_model_evaluation", "ROOT"),
+        ("src.integration.build_deliverables", "ROOT"),
+    ]
+    for mod_name, root_attr in modules:
+        mod = importlib.import_module(mod_name)
+        if root_attr is not None:
+            assert Path(getattr(mod, root_attr)).resolve() == ROOT.resolve(), (
+                f"{mod_name}.{root_attr} != {ROOT}"
+            )
+
+    # Syntax-verify P3 GNN scripts (torch_geometric may be optional in some local envs)
+    for py_file in (ROOT / "src" / "p3_gnn").glob("*.py"):
+        py_compile.compile(str(py_file), doraise=True)
