@@ -1,96 +1,110 @@
-# Phát hiện Rửa tiền trên Đồ thị Giao dịch Bitcoin Động (Elliptic)
+# Anti-Money Laundering on Dynamic Bitcoin Transaction Graphs (Elliptic)
 
-Đồ án môn học **AIT3003** được tổ chức gọn gàng theo từng vai trò (**P0–P4**, **Tích hợp**, **Demo Streamlit**, **Báo cáo & Slide**), giải quyết bài toán phát hiện giao dịch phi pháp (illicit) trên đồ thị giao dịch Bitcoin theo thời gian với nhãn khan hiếm, lệch lớp nặng, concept drift và tối ưu chi phí nghiệp vụ.
+Đồ án môn học **AIT3003** nghiên cứu bài toán phát hiện giao dịch rửa tiền (illicit) trên đồ thị giao dịch Bitcoin theo thời gian bằng tập dữ liệu **Elliptic**, kết hợp các chủ đề: *Mining Graph Data*, *Outlier Detection*, *Advanced Classification*, *Mining Data Streams*, và *Social Network Analysis*.
 
----
+## 1. Tổng quan & Câu hỏi nghiên cứu
 
-## 1. Cấu trúc thư mục theo từng vai trò
+Hệ thống đánh giá toàn diện vòng đời mô hình phát hiện giao dịch phi pháp trong điều kiện nhãn khan hiếm (~77% không nhãn), lệch lớp nặng (~9.8% illicit trong tập có nhãn), phân phối dữ liệu dịch chuyển theo thời gian (*concept drift*), và chi phí nghiệp vụ bất đối xứng:
+
+- **RQ1 (Graph EDA — P1):** Giao dịch illicit khác licit ở điểm nào về cấu trúc đồ thị?
+- **RQ2 (Node Classification — P0, P2, P3):** GNN, đặc trưng cấu trúc (1-hop, 2-hop, DeepWalk/SVD) và mô hình Hybrid có vượt mô hình cây trên đặc trưng gốc không?
+- **RQ3 (Concept Drift & Streaming — P4):** Mô hình suy giảm thế nào sau điểm sụp dữ liệu (timestep ~43), và chiến lược cập nhật nào bền vững nhất khi xét cả độ trễ nhãn?
+- **RQ4 (Cost-Sensitive Evaluation — P0, P4):** Với tỷ lệ chi phí nghiệp vụ $C_{FN}/C_{FP}$ cụ thể, nên chọn ngưỡng nào và ngưỡng đó có bền qua drift không?
+
+## 2. Dữ liệu & Nguyên tắc thực nghiệm
+
+- **Nguồn dữ liệu:** Elliptic Bitcoin Dataset (Kaggle), gồm 3 file gốc đặt tại `data/raw/`: `elliptic_txs_features.csv`, `elliptic_txs_classes.csv`, `elliptic_txs_edgelist.csv`.
+- **Quy mô:** 203,769 node (mỗi node là một *giao dịch Bitcoin*, không phải địa chỉ ví), 234,355 cạnh có hướng nối các giao dịch trong cùng timestep, trải dài 49 snapshot rời nhau (~2 tuần/bước).
+- **Đặc trưng:** 165 đặc trưng ẩn danh (93 cục bộ + 72 tổng hợp láng giềng 1-hop). Cột `timestep` được tách riêng và không dùng làm đầu vào dự đoán.
+- **Nhãn:** `1` = Illicit (4,545), `0` = Licit (42,019), `-1` = Unknown (157,205).
+- **Chia tập theo thời gian (Temporal Split):**
+  - Train: timesteps `1–28`
+  - Validation: timesteps `29–34` (dùng cho early stopping, chọn siêu tham số và chọn ngưỡng)
+  - Test: timesteps `35–49` (chỉ dùng đánh giá cuối cùng)
+- **Nguyên tắc chống rò rỉ:** Không dùng random split; scaler, PCA và ngưỡng chỉ fit trên train/validation; node `unknown` được giữ trong đồ thị cho message passing và các thuật toán không giám sát, nhưng bị loại khỏi loss và metric.
+
+> **Lưu ý về Git:** Các file dữ liệu lớn (`data/raw/*`, `data/processed/*`), trọng số mô hình (`outputs/models/*`) và vector dự đoán (`outputs/predictions/*`) được bỏ qua trong `.gitignore`. Đặt bộ dữ liệu gốc vào `data/raw/` và chạy pipeline ở Mục 5 để tái tạo.
+
+## 3. Cấu trúc thư mục
 
 ```text
 BTL_AIT3003_ULB-Credit-Card-Fraud/
 ├── app/
-│   └── streamlit_app.py                         # [Demo] Web App 5 tab (Explorer, Subgraph, TreeSHAP, Drift, Cost)
+│   └── streamlit_app.py                         # Ứng dụng demo Streamlit (5 tab)
 ├── configs/
-│   └── config.py                                # [Chung] Đường dẫn chuẩn, seed=42, temporal split (1-28/29-34/35-49)
-├── data/                                        # [Dữ liệu - không commit file lớn lên Git]
-│   ├── raw/                                     # 3 file CSV Elliptic gốc
-│   └── processed/                               # processed_data.npz do P0 xuất
+│   └── config.py                                # Đường dẫn chuẩn, seed=42, cấu hình temporal split
+├── data/
+│   ├── raw/                                     # 3 file CSV Elliptic gốc (ignored)
+│   └── processed/                               # processed_data.npz do P0 xuất (ignored)
 ├── notebooks/
-│   ├── 01_p0_basic_eda.ipynb                    # [P0] EDA cơ bản (số node/cạnh, nhãn, feature scale)
+│   ├── 01_p0_basic_eda.ipynb                    # [P0] EDA cơ bản (node, cạnh, nhãn, scale)
 │   ├── 02_p1_graph_eda.ipynb                    # [P1] Graph EDA, Mann-Whitney U, homophily, motif, PyVis
-│   ├── 03_p3_gnn_benchmark.ipynb                # [P3] Notebook huấn luyện & benchmark GNN
-│   └── 04_p4_concept_drift_streaming.ipynb      # [P4] Notebook phân tích Concept Drift & Streaming
+│   ├── 03_p3_gnn_benchmark.ipynb                # [P3] Huấn luyện và đánh giá GNN
+│   └── 04_p4_concept_drift_streaming.ipynb      # [P4] Phân tích Concept Drift & Streaming
 ├── src/
-│   ├── p0_data_cost/                            # [P0] Hạ tầng dữ liệu, Baselines & Bài toán 4 (Chi phí)
-│   │   ├── data.py                              # Nạp CSV, map txId, chia temporal split -> processed_data.npz
-│   │   ├── metrics.py                           # Hàm đánh giá chuẩn (PR-AUC, F1 illicit, loại unknown)
-│   │   ├── baseline_xgb.py                      # Baseline XGBoost đầu tiên
-│   │   ├── unsupervised.py                      # Isolation Forest baseline
-│   │   ├── autoencoder.py                       # Autoencoder baseline
-│   │   ├── lof_baseline.py                      # Local Outlier Factor (LOF) baseline
-│   │   ├── compare_baselines.py                 # Tổng hợp & so sánh các baseline của P0
-│   │   └── cost.py                              # Tối ưu ngưỡng theo chi phí C_FN / C_FP
+│   ├── p0_data_cost/                            # [P0] Hạ tầng dữ liệu, Baselines & Tối ưu chi phí
+│   │   ├── data.py                              # Nạp CSV, map txId, chia temporal split
+│   │   ├── metrics.py                           # Hàm đánh giá chuẩn (PR-AUC, Precision, Recall, F1)
+│   │   ├── baseline_xgb.py                      # Baseline XGBoost
+│   │   ├── unsupervised.py                      # Isolation Forest
+│   │   ├── autoencoder.py                       # Autoencoder
+│   │   ├── lof_baseline.py                      # Local Outlier Factor (LOF)
+│   │   ├── compare_baselines.py                 # Tổng hợp baseline P0
+│   │   └── cost.py                              # Tối ưu ngưỡng theo hàm chi phí
 │   ├── p1_graph_eda/
-│   │   └── README.md                            # [P1] Ghi chú trỏ tới notebooks/02_p1_graph_eda.ipynb & outputs
-│   ├── p2_tabular_hybrid/                       # [P2] Bài toán 2a: Tabular, 2-hop/DeepWalk, Hybrid & SHAP
-│   │   ├── common.py                            # Loaders & chuẩn đánh giá dùng chung cho P2
-│   │   ├── tabular.py                           # LogReg / RF / XGB trên local93, full165, +graph(P1)
-│   │   ├── graph_features_extra.py              # 2-hop neighbor aggregation & snapshot DeepWalk/SVD
+│   │   └── README.md                            # [P1] Trỏ tới notebooks/02_p1_graph_eda.ipynb
+│   ├── p2_tabular_hybrid/                       # [P2] Tabular, 2-hop/DeepWalk, Hybrid & SHAP
+│   │   ├── common.py                            # Loaders và hàm đánh giá dùng chung
+│   │   ├── tabular.py                           # LogReg, RandomForest, XGBoost (local93/full165/+graph)
+│   │   ├── graph_features_extra.py              # 2-hop aggregation & snapshot DeepWalk/SVD embeddings
 │   │   ├── hybrid.py                            # Hybrid XGB + GNN embeddings (Standard & Clean-fit)
-│   │   ├── shap_analysis.py                     # Exact TreeSHAP & phân tích lỗi False Negative
-│   │   └── run_all.py                           # Chạy toàn bộ pipeline P2
-│   ├── p3_gnn/                                  # [P3] Bài toán 2b: GNN (PyTorch Geometric) & GNNExplainer
+│   │   ├── shap_analysis.py                     # Exact TreeSHAP & phân tích False Negative
+│   │   └── run_all.py                           # Chạy tuần tự toàn bộ pipeline P2
+│   ├── p3_gnn/                                  # [P3] GNN (PyTorch Geometric) & GNNExplainer
 │   │   ├── gnn.py                               # Kiến trúc GCN, Skip-GCN, GraphSAGE, GAT
-│   │   ├── train_gnn.py                         # Huấn luyện GNN đa seed, xuất probs & embeddings
-│   │   ├── gnn_depth_experiment.py              # Kiểm chứng over-smoothing (1–4 lớp)
+│   │   ├── train_gnn.py                         # Huấn luyện đa seed, xuất probs & embeddings
+│   │   ├── gnn_depth_experiment.py              # Kiểm chứng over-smoothing (1-4 lớp)
 │   │   ├── explain_gnn.py                       # GNNExplainer case studies
-│   │   └── combine_model_comparison.py          # Gộp bảng P0 & P3
-│   ├── p4_drift_streaming/                      # [P4] Bài toán 3: Concept Drift & Streaming
-│   │   ├── drift.py                             # PSI, KS-test, variance collapse, change point t=43
-│   │   ├── streaming.py                         # 5 chiến lược S1–S5, label delay, seed & cost robustness
+│   │   └── combine_model_comparison.py          # Gộp kết quả P0 & P3
+│   ├── p4_drift_streaming/                      # [P4] Concept Drift & Streaming (S1-S5)
+│   │   ├── drift.py                             # PSI, KS-test, variance collapse, change point
+│   │   ├── streaming.py                         # Chiến lược S1-S5, label delay, seed & cost robustness
 │   │   └── pipeline.py                          # Entry point chạy toàn bộ P4
-│   └── integration/                             # [Tích hợp cuối] Ghép P0–P4 & xuất deliverables
-│       ├── cross_model_evaluation.py            # So sánh liên mô hình P0 vs P2 vs P3 vs P4
-│       └── build_deliverables.py                # Xuất báo cáo .docx và slide .pptx từ bảng/hình thật
+│   └── integration/                             # [Tích hợp] So sánh liên mô hình & xuất báo cáo
+│       ├── cross_model_evaluation.py            # Tổng hợp P0 vs P2 vs P3 vs P4
+│       └── build_deliverables.py                # Xuất báo cáo .docx và slide .pptx
 ├── outputs/
-│   ├── figures/                                 # Toàn bộ biểu đồ EDA, SHAP, GNN, Drift, Streaming, Cost
-│   ├── tables/                                  # Toàn bộ bảng CSV/JSON/Parquet
+│   ├── figures/                                 # Biểu đồ EDA, SHAP, GNN, Drift, Streaming, Cost
+│   ├── tables/                                  # Bảng kết quả CSV, JSON và graph_features.parquet
 │   ├── subgraphs/                               # Subgraph tương tác PyVis HTML (P1)
-│   ├── models/                                  # Trọng số mô hình đã lưu (ignored trên Git)
-│   └── predictions/                             # Vector xác suất (203769,) cho toàn bộ node (ignored trên Git)
+│   ├── models/                                  # Trọng số mô hình (ignored)
+│   └── predictions/                             # Vector xác suất (203769,) cho toàn bộ node (ignored)
 ├── report/
-│   ├── Bao_cao_Do_an_Elliptic_AML.docx          # Báo cáo Word hoàn chỉnh
-│   ├── Slide_Thuyet_trinh_Elliptic_AML.pptx     # Bộ 12 slide thuyết trình
-│   ├── final_report.md                          # Báo cáo tổng hợp E1–E7 và trả lời RQ1–RQ4
-│   ├── p4_findings.md                           # Phân tích chuyên sâu Concept Drift & Streaming
-│   └── references/                              # Tài liệu tham khảo (paper gốc & đề cương)
+│   ├── Bao_cao_Do_an_Elliptic_AML.docx          # Báo cáo đồ án bản Word
+│   ├── Slide_Thuyet_trinh_Elliptic_AML.pptx     # Slide thuyết trình (12 trang)
+│   ├── final_report.md                          # Báo cáo tổng hợp bản Markdown
+│   ├── p4_findings.md                           # Báo cáo chi tiết phần Concept Drift & Streaming
+│   └── references/                              # Tài liệu tham khảo và đề cương
 ├── tests/
-│   ├── test_p4.py                               # Unit test cho drift & streaming (P4)
-│   └── test_pipeline.py                         # Kiểm thử toàn vẹn dữ liệu, imports, outputs & Streamlit
+│   ├── test_p4.py                               # Unit tests cho drift & streaming
+│   └── test_pipeline.py                         # Kiểm thử toàn vẹn dữ liệu, imports, outputs & UI helpers
 └── requirements.txt
 ```
 
----
+## 4. Cài đặt môi trường
 
-## 2. Quy ước dữ liệu & Nguyên tắc chống rò rỉ
-
-- **Tổng số node:** 203,769 giao dịch (không phải ví) | **Số cạnh:** 234,355 cạnh có hướng | **Timestep:** 49 snapshot rời nhau.
-- **Nhãn:** `1` = Illicit (4,545), `0` = Licit (42,019), `-1` = Unknown (157,205).
-- **Temporal Split:** Train `1–28` | Validation `29–34` | Test `35–49` (không dùng random split).
-- **Chống rò rỉ:** `timestep` không bao giờ nằm trong ma trận feature; scaler, PCA, hyperparameter và ngưỡng chỉ fit trên train/validation; node `unknown` chỉ tham gia message passing & unsupervised learning, tuyệt đối không tính loss/metric.
-
----
-
-## 3. Hướng dẫn cài đặt, chạy và kiểm thử
+Yêu cầu Python 3.10+. Cài đặt các thư viện cần thiết:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### Chạy từng giai đoạn theo vai trò
+## 5. Hướng dẫn chạy Pipeline và Kiểm thử
+
+### 5.1. Tái tạo toàn bộ thực nghiệm
 
 ```bash
-# 1. P0 — Tiền xử lý, supervised/unsupervised baselines (XGB, IF, AE, LOF) & tối ưu chi phí
+# 1. P0 - Tiền xử lý, baseline (XGBoost, Isolation Forest, Autoencoder, LOF) và tối ưu chi phí
 python -m src.p0_data_cost.data
 python -m src.p0_data_cost.baseline_xgb
 python -m src.p0_data_cost.unsupervised
@@ -99,44 +113,93 @@ python -m src.p0_data_cost.lof_baseline
 python -m src.p0_data_cost.compare_baselines
 python -m src.p0_data_cost.cost
 
-# 2. P1 — Graph EDA & xuất graph_features.parquet
-# Mở và chạy notebooks/01_p0_basic_eda.ipynb và notebooks/02_p1_graph_eda.ipynb
+# 2. P1 - Graph EDA và xuất outputs/tables/graph_features.parquet
+# Chạy notebooks/01_p0_basic_eda.ipynb và notebooks/02_p1_graph_eda.ipynb trong Jupyter
 
-# 3. P3 — Huấn luyện GNN (GCN, GraphSAGE, GAT), over-smoothing & GNNExplainer
+# 3. P3 - Huấn luyện GNN (GCN, GraphSAGE, GAT), over-smoothing và GNNExplainer
 python -m src.p3_gnn.train_gnn
 python -m src.p3_gnn.gnn_depth_experiment
 python -m src.p3_gnn.explain_gnn
 
-# 4. P2 — Tabular, 2-hop/DeepWalk features, Hybrid (XGB + GNN embeddings) & SHAP
+# 4. P2 - Tabular, 2-hop/DeepWalk features, Hybrid (XGB + GNN) và TreeSHAP
 python -m src.p2_tabular_hybrid.run_all
 python -m src.p2_tabular_hybrid.graph_features_extra
 
-# 5. P4 — Concept Drift & 5 chiến lược Streaming (S1–S5)
+# 5. P4 - Concept Drift và 5 chiến lược Streaming (S1-S5)
 python -m src.p4_drift_streaming.pipeline
-# Có thể thay file xác suất bất kỳ từ P2/P3:
+# Có thể chạy phân tích drift trên vector xác suất của mô hình khác:
 python -m src.p4_drift_streaming.pipeline --probs outputs/predictions/best_tabular_probs.npy
 python -m src.p4_drift_streaming.pipeline --probs outputs/predictions/best_gnn_probs.npy
 
-# 6. Tích hợp — Tổng hợp liên mô hình & xuất báo cáo Word/Slide
+# 6. Tích hợp - So sánh liên mô hình và xuất báo cáo Word / Slide
 python -m src.integration.cross_model_evaluation
 python -m src.integration.build_deliverables
 ```
 
-### Kiểm thử dự án (Tests)
+### 5.2. Kiểm thử tự động
 
 ```bash
 python -m pytest tests/ -v
 ```
 
-### Khởi chạy Demo Streamlit
+Bộ kiểm thử (11 test cases) xác minh: kích thước và tính không rò rỉ của `processed_data.npz`, khớp thứ tự `tx_id` của `graph_features.parquet`, hợp lệ của 12 vector dự đoán `.npy`, tồn tại của các bảng kết quả chính, import/root path của toàn bộ subpackage, và các hàm trực quan hóa của Streamlit.
+
+## 6. Hướng dẫn sử dụng Demo Streamlit
+
+### 6.1. Khởi chạy
 
 ```bash
 python -m streamlit run app/streamlit_app.py
 ```
 
----
+Trên Windows có nhiều môi trường Python (ví dụ Anaconda và Python 3.12), chỉ định rõ bản Python đã cài đủ thư viện:
 
-## 4. Tóm tắt kết quả chính (Test Timesteps 35–49)
+```powershell
+& "C:\Program Files\Python312\python.exe" -m streamlit run app/streamlit_app.py
+```
+
+Ứng dụng chạy tại `http://localhost:8501`, nạp trực tiếp các model và bảng kết quả đã tính sẵn (không huấn luyện lại trong giao diện).
+
+### 6.2. Giải thích các chỉ số hiển thị trong Demo
+
+| Chỉ số / Cột | Ý nghĩa | Cách diễn giải |
+|---|---|---|
+| `timestep` (1–49) | Mốc thời gian của snapshot giao dịch (~2 tuần/bước). | `1–28`: Train; `29–34`: Validation; `35–49`: Test; `43`: điểm sụp drift. |
+| `true_label` | Nhãn thực tế (`Illicit`, `Licit`, `Unknown`). | `Illicit` = phi pháp; `Licit` = hợp pháp; `Unknown` = chưa gán nhãn (~77%). |
+| `illicit_prob` | Xác suất dự đoán thuộc lớp `Illicit` trong `[0, 1]`. | Giá trị càng cao mức độ nghi ngờ càng lớn; ngưỡng mặc định `0.5`. |
+| `PR-AUC` | Diện tích dưới đường cong Precision–Recall của lớp `Illicit`. | Metric xếp hạng chính cho dữ liệu lệch lớp (không dùng Accuracy vì đoán toàn `Licit` đã đạt ~90%). |
+| `Precision` / `Recall` / `F1` | Độ chính xác trên cảnh báo / tỷ lệ bắt được illicit / trung bình điều hòa. | Precision cao giảm điều tra nhầm; Recall cao giảm bỏ sót; F1 cân bằng cả hai. |
+| `pre_drift` / `post_drift` | Metric gộp trước (`35–42`) và sau (`43–49`) điểm sụp drift. | Đo mức độ suy giảm khi phân phối dữ liệu thay đổi. |
+| `in_degree` / `out_degree` | Số giao dịch đầu vào / đầu ra nối với node đang xét. | Chuỗi node có `in=1, out=1` liên tiếp tạo cấu trúc chuỗi giao dịch (peeling-like). |
+| `pagerank` / `core_number` | Độ trung tâm PageRank / bậc lõi k-core trong snapshot. | `core_number` cao biểu thị node thuộc vùng kết nối dày; thấp biểu thị nhánh rìa. |
+| `SHAP value` (log-odds) | Đóng góp cục bộ của từng đặc trưng vào dự đoán cho 1 node. | Giá trị dương (thanh đỏ) đẩy dự đoán về `Illicit`; giá trị âm (thanh xanh) kéo về `Licit`. |
+| `PSI` | Population Stability Index đo mức lệch phân phối giữa test và train. | `< 0.10`: ổn định; `0.10–0.25`: dịch chuyển vừa; `> 0.25`: dịch chuyển mạnh. |
+| `ks_pvalue` | p-value của kiểm định Kolmogorov–Smirnov 2 mẫu. | `p < 0.01` cho thấy phân phối test khác train có ý nghĩa thống kê. |
+| `C_FN / C_FP` | Tỷ lệ chi phí phạt giữa bỏ sót (FN) và cảnh báo sai (FP), chuẩn hóa `C_FP = 1`. | `C_FN / C_FP = 100` nghĩa là bỏ sót 1 ca illicit tốn gấp 100 lần điều tra 1 cảnh báo nhầm. |
+| `Cost / Illicit` | Tổng chi phí chia cho số giao dịch `Illicit` thực tế trong cửa sổ đánh giá. | Càng thấp càng tốt; tăng mạnh sau drift chứng tỏ ngưỡng validation không còn phù hợp. |
+
+### 6.3. Mô tả 5 Tab chức năng
+
+- **Tab 1 — Transaction Explorer (tương tác trực tiếp):**
+  - Chọn mô hình chấm điểm (`Baseline XGBoost`, `Best Tabular`, `Best Hybrid`, `Best GNN`, hoặc `Streaming S2/S3` trên tập test) và kéo thanh trượt `Timestep (1–49)` để xem thống kê tổng quan (tổng node, số có nhãn, số illicit thật, số cảnh báo `p >= 0.5`) và bảng `Top-N` giao dịch có xác suất cao nhất.
+  - Chọn một giao dịch cụ thể và bán kính `1-hop` hoặc `2-hop` để hiển thị đồng thời: (1) **Ego Subgraph** tương tác quanh giao dịch (đỏ = Illicit, xanh lá = Licit, xám = Unknown, viền vàng = node đang chọn) và (2) biểu đồ **Local TreeSHAP** (Top-15 đặc trưng ảnh hưởng mạnh nhất tới giao dịch đó).
+- **Tab 2 — Bài 1: Graph EDA:**
+  - Hiển thị biểu đồ số node/cạnh, tỷ lệ nhãn theo 49 timestep, boxplot so sánh cấu trúc Licit vs Illicit, homophily, minh họa subgraph chuỗi giao dịch, cùng bảng kiểm định Mann–Whitney U (`graph_structural_class_comparison.csv`) và tần suất motif (`graph_motif_by_class.csv`).
+- **Tab 3 — Bài 2: Tabular / GNN / Hybrid & SHAP:**
+  - Hiển thị bảng xếp hạng tổng hợp `master_model_comparison.csv`, bảng chi tiết từng nhóm mô hình (`Tabular`, `GNN`, `Hybrid`, `Unsupervised`), kết quả ablation bổ sung `2-hop + DeepWalk/SVD`, và các biểu đồ giải thích (`SHAP Summary`, phân tích lỗi `False Negative`, `GNN Over-smoothing 1–4 lớp`, `GNNExplainer`).
+- **Tab 4 — Bài 3: Concept Drift & Streaming:**
+  - Hiển thị biểu đồ suy giảm hiệu năng với điểm sụp tự phát hiện `t=43`, `PSI Heatmap`, phân phối điểm số theo thời gian, đường `F1` của 5 chiến lược `S1–S5`, bảng tổng hợp chi phí retrain và bảng ablation độ trễ nhãn (`delay = 1, 2`).
+- **Tab 5 — Bài 4: Cost-Sensitive Threshold (tương tác trực tiếp):**
+  - Chọn mô hình và kéo thanh trượt tỷ lệ chi phí `C_FN / C_FP` (`1, 5, 10, 20, 50, 100`). Hệ thống tính trực tiếp ngưỡng tối ưu trên tập Validation (`29–34`), sau đó áp sang tập Test trước drift (`35–42`) và sau drift (`43–49`) để so sánh Recall, số cảnh báo phải điều tra và `Cost / Illicit`.
+
+### 6.4. Luồng kiểm tra nhanh Demo
+
+1. Tại **Tab 1**, chọn `Best Tabular (P2)` ở `timestep = 42` (trước drift): quan sát phần lớn giao dịch trong Top-20 là `Illicit`, chọn 1 giao dịch để xem Ego Subgraph và Local TreeSHAP.
+2. Tại **Tab 1**, chuyển sang `timestep = 49` (sau drift): so sánh `Baseline XGBoost (P0)` (mô hình tĩnh suy giảm mạnh) với `Streaming S2 Window-5 (P4, test only)` (phục hồi khả năng phát hiện).
+3. Tại **Tab 3** và **Tab 4**: đối chiếu bảng `master_model_comparison.csv`, kết quả `2-hop + DeepWalk/SVD`, điểm sụp `t=43`, và tác động của `delay = 1, 2`.
+4. Tại **Tab 5**: kéo `C_FN / C_FP` từ `10` lên `100` trên `Baseline XGBoost (P0)` để quan sát mức tăng của `Cost / Illicit` sau drift (`7.55 -> 81.04`).
+
+## 7. Kết quả chính (Test Timesteps 35–49)
 
 | Mô hình | Họ mô hình | Test PR-AUC | Test F1 | Pre-drift F1 (35–42) | Post-drift F1 (43–49) |
 |---|---|---:|---:|---:|---:|
@@ -149,128 +212,15 @@ python -m streamlit run app/streamlit_app.py
 | **Autoencoder (P0)** | Unsupervised | 0.1231 | 0.1921 | 0.2784 | 0.0116 |
 | **Local Outlier Factor (P0)** | Unsupervised | 0.0495 | 0.0750 | 0.0898 | 0.0445 |
 
-- **Thực nghiệm bổ sung Bước 6 (`src/p2_tabular_hybrid/graph_features_extra.py`):** Thêm `graph(P1) + 2-hop + snapshot DeepWalk/SVD` giúp `local93` tăng Test PR-AUC từ `0.7511` lên `0.7724`, và ghép vào `full165` đạt **0.7942 ± 0.0007**.
-- Xem báo cáo đầy đủ tại [`report/final_report.md`](report/final_report.md), [`report/Bao_cao_Do_an_Elliptic_AML.docx`](report/Bao_cao_Do_an_Elliptic_AML.docx) và [`report/Slide_Thuyet_trinh_Elliptic_AML.pptx`](report/Slide_Thuyet_trinh_Elliptic_AML.pptx).
+**Tóm tắt phát hiện chính:**
+- **Cấu trúc đồ thị (RQ1):** Có tín hiệu phân biệt có ý nghĩa thống kê (`one_in_one_out_chain`: 14.15% ở illicit vs 11.09% ở licit; homophily enrichment > 1 ở nhiều snapshot), nhưng effect size ở mức nhỏ đến trung bình.
+- **So sánh mô hình (RQ2):** Cây quyết định trên `full165` vượt GNN thuần vì 72 đặc trưng tổng hợp 1-hop sẵn có đóng góp 38.0% tổng `|SHAP|`. Bổ sung `graph(P1) + 2-hop + snapshot DeepWalk/SVD` (`src/p2_tabular_hybrid/graph_features_extra.py`) nâng `local93` từ `0.7511` lên `0.7724` và nâng `full165` lên `0.7942 ± 0.0007`.
+- **Concept drift (RQ3):** Mọi mô hình tĩnh sụp đổ từ `timestep 43`. `S2 Sliding Window (k=5)` đạt kết quả cao nhất (Bootstrap `p = 0.002` so với `S1`), nhưng nếu nhãn đến trễ 1–2 timestep thì `post_drift_f1` giảm xuống `0.086–0.101`.
+- **Chi phí nghiệp vụ (RQ4):** Ngưỡng tối ưu trên validation không chuyển tốt qua drift; cần kết hợp cập nhật mô hình và hiệu chỉnh ngưỡng định kỳ.
 
----
+Chi tiết đầy đủ xem tại [`report/final_report.md`](report/final_report.md), [`report/Bao_cao_Do_an_Elliptic_AML.docx`](report/Bao_cao_Do_an_Elliptic_AML.docx), và [`report/Slide_Thuyet_trinh_Elliptic_AML.pptx`](report/Slide_Thuyet_trinh_Elliptic_AML.pptx).
 
-## 5. Hướng dẫn chi tiết sử dụng Demo Streamlit & Giải thích từng chỉ số
+## 8. Hạn chế & Tài liệu tham khảo
 
-Demo được xây dựng tại [`app/streamlit_app.py`](app/streamlit_app.py), nạp sẵn toàn bộ dữ liệu và kết quả đã tính (không train lại nên chạy rất nhanh).
-
-### 5.1. Cách mở Demo
-
-Mở PowerShell tại thư mục gốc dự án và chạy:
-
-```powershell
-# Dùng Python 3.12 của dự án (tránh xung đột với Anaconda nếu máy có cài cả hai)
-& "C:\Program Files\Python312\python.exe" -m streamlit run app/streamlit_app.py
-```
-
-Đợi ~3–5 giây rồi mở trình duyệt tại **`http://localhost:8501`**.
-
----
-
-### 5.2. Từ điển giải thích nhanh các chỉ số trong Demo (đọc trước để không bị rối)
-
-| Thuật ngữ / Cột | Nghĩa dễ hiểu | Cách đọc nhanh |
-|---|---|---|
-| **Timestep (1–49)** | Mốc thời gian chụp mạng lưới Bitcoin (mỗi bước cách nhau ~2 tuần). | `1–28`: Train (quá khứ); `29–34`: Validation (chỉnh ngưỡng); `35–49`: Test (tương lai); **`43`**: điểm sụp Concept Drift. |
-| **Illicit / Licit / Unknown** | Nhãn thật của giao dịch. | `Illicit` (`1`) = rửa tiền/phi pháp; `Licit` (`0`) = hợp pháp; `Unknown` (`-1`) = chưa biết nhãn (~77% dữ liệu). |
-| **illicit_prob** | Xác suất mô hình đoán giao dịch là rửa tiền (từ `0.0` đến `1.0`). | Càng gần `1.0` càng đáng nghi; mặc định `>= 0.5` thì bật cảnh báo. |
-| **PR-AUC** | Diện tích dưới đường cong Precision–Recall (chỉ số xếp hạng chính). | Càng gần `1.0` càng giỏi xếp giao dịch rửa tiền lên đầu. **Không dùng Accuracy** vì đoán sạch 100% cũng đã đúng ~90%. |
-| **Precision** | Trong các giao dịch mô hình **báo động**, có bao nhiêu % là rửa tiền thật. | Precision cao = ít báo nhầm (đỡ tốn công điều tra). |
-| **Recall** | Trong tất cả giao dịch **rửa tiền thật**, mô hình bắt được bao nhiêu %. | Recall cao = ít bỏ sót tội phạm. |
-| **F1** | Trung bình điều hòa của Precision và Recall (cân bằng giữa bắt đủ và ít báo nhầm). | Càng gần `1.0` càng tốt; nếu rớt về `0.0` nghĩa là mô hình gần như không bắt được ca nào. |
-| **pre_drift / post_drift** | Hiệu năng trước và sau điểm sụp **timestep 43**. | `pre_drift` = t=35..42; `post_drift` = t=43..49. Dùng để xem mô hình có "chết" khi dữ liệu trôi hay không. |
-| **in_degree / out_degree** | Số giao dịch **đổ tiền vào** / **chảy tiền ra** từ giao dịch đang xét. | Giao dịch kiểu `in=1, out=1` nối tiếp nhau tạo thành chuỗi giao dịch (peeling-like). |
-| **PageRank / core_number** | Độ quan trọng / mức độ nằm trong lõi dày đặc của mạng lưới dòng tiền. | `core_number` lớn = giao dịch nằm trong cụm kết nối chằng chịt; nhỏ = nằm ở nhánh rìa/chuỗi đơn. |
-| **SHAP value (log-odds)** | Mức độ mỗi đặc trưng **đẩy tăng hay kéo giảm** nghi ngờ rửa tiền của 1 giao dịch cụ thể. | Thanh **đỏ (+)** = lý do khiến mô hình nghi là rửa tiền; thanh **xanh (-)** = yếu tố kéo về hợp pháp. |
-| **PSI (Population Stability Index)** | Chỉ số đo phân phối dữ liệu test bị lệch bao nhiêu so với train. | `< 0.10`: ổn định; `0.10–0.25`: lệch nhẹ; **`> 0.25`: drift mạnh**. |
-| **KS-test (`ks_pvalue`)** | Kiểm định thống kê xem phân phối train và test có còn giống nhau không. | `p < 0.01` = khác biệt có ý nghĩa thống kê (dữ liệu đã trôi). |
-| **C_FN / C_FP** | Tỷ lệ chi phí phạt: bỏ sót 1 ca rửa tiền (FN) đắt gấp mấy lần báo nhầm 1 ca sạch (FP). | Ví dụ `C_FN / C_FP = 100` nghĩa là bỏ sót 1 vụ rửa tiền tốn gấp 100 lần công điều tra 1 cảnh báo nhầm. |
-| **Cost / Illicit** | Chi phí trung bình phải trả cho mỗi giao dịch rửa tiền thật. | **Càng thấp càng tốt.** Nếu số này nhảy vọt sau drift (vd `7.55 → 81.04`) nghĩa là ngưỡng cũ đã hỏng. |
-
----
-
-### 5.3. Hướng dẫn xem chi tiết từng Tab trong Demo
-
-#### Tab 1 — `🔎 Transaction Explorer (Demo)` *(Tương tác trực tiếp — phần chính)*
-Dùng để đóng vai chuyên viên chống rửa tiền điều tra giao dịch ở một mốc thời gian bất kỳ:
-1. **Hàng điều khiển trên cùng:**
-   - **Chọn mô hình chấm điểm:** Chuyển qua lại giữa các mô hình tĩnh (`Baseline XGBoost (P0)`, `Best Tabular (P2)`, `Best Hybrid (P2+P3)`, `Best GNN (P3)`) và mô hình thích ứng dòng dữ liệu (`Streaming S2 Window-5 (P4)` — lưu ý các mô hình P4 chỉ có điểm trên tập test `35–49`).
-   - **Thanh trượt Timestep (1–49):** Kéo để xem từng mốc thời gian. Thử **`42`** (trước drift) rồi kéo sang **`43`** hoặc **`49`** (sau drift) để thấy sự khác biệt rõ rệt.
-   - **Top-N giao dịch:** Số lượng giao dịch nghi vấn nhất cần hiển thị trong bảng (mặc định `20`).
-2. **4 ô số tổng quan (KPI cards):**
-   - `Tổng số giao dịch (t)`: Tổng số node ở timestep đó.
-   - `Có nhãn`: Số giao dịch có nhãn thật (`Illicit` + `Licit`).
-   - `Illicit thật`: Số giao dịch rửa tiền thực tế ở mốc đó.
-   - `Cảnh báo (p ≥ 0.5)`: Số giao dịch bị mô hình gắn cờ nghi ngờ (so số này với `Illicit thật` để thấy mô hình đang bắt tốt hay bỏ sót).
-3. **Bảng Top-N giao dịch nghi vấn nhất:**
-   - Liệt kê các giao dịch có `illicit_prob` cao nhất, kèm `tx_id`, `true_label` (nhãn thật) và cấu trúc đồ thị (`in_degree`, `out_degree`, `pagerank`, `core_number`).
-   - Nếu mô hình tốt, gần như toàn bộ các dòng đầu bảng sẽ có `true_label = Illicit` (hoặc `Unknown` — những ca chưa gắn nhãn ngoài đời thực mà hệ thống gợi ý điều tra).
-4. **Phân tích chi tiết 1 giao dịch (bên dưới bảng):**
-   - Chọn 1 node trong danh sách thả xuống và chọn bán kính **`1-hop`** (láng giềng trực tiếp) hoặc **`2-hop`** (láng giềng cách 2 bước).
-   - **Biểu đồ bên trái (Ego Subgraph):** Mạng lưới dòng tiền quanh giao dịch đó. Màu **đỏ** = Illicit, **xanh lá** = Licit, **xám** = Unknown, **viền vàng** = node đang soi. Di chuột vào từng chấm tròn để xem thông tin chi tiết.
-   - **Biểu đồ bên phải (Local TreeSHAP):** Top-15 đặc trưng ảnh hưởng mạnh nhất tới quyết định của mô hình XGBoost cho đúng giao dịch này (**đỏ** đẩy về Illicit, **xanh** kéo về Licit).
-
----
-
-#### Tab 2 — `🕸️ Bài 1: Graph EDA` *(Trả lời câu hỏi: Cấu trúc đồ thị có tín hiệu phân biệt không?)*
-- **Biểu đồ trên cùng:**
-  - *Số lượng Node & Cạnh theo Timestep* và *Tỷ lệ nhãn theo Timestep*: cho thấy dữ liệu phân bố không đều theo thời gian, ~77% là Unknown, và tỷ lệ Illicit tụt mạnh ở t=43–46.
-  - *Top-6 đặc trưng phân biệt* & *Boxplot cấu trúc Licit vs Illicit*: so sánh phân bố giữa 2 lớp.
-  - *Homophily & Subgraph chuỗi giao dịch*: giao dịch Illicit có xu hướng kết nối với Illicit nhiều hơn ngẫu nhiên và xuất hiện nhiều trong chuỗi 1-vào-1-ra (lưu ý: node là *giao dịch*, không phải *ví*).
-- **2 bảng phía dưới:**
-  - `graph_structural_class_comparison.csv`: nhìn cột `p_value` (rất nhỏ `< 1e-30`) và `rank_biserial` (độ lớn hiệu ứng `~0.11–0.17` → có tín hiệu thật nhưng mức nhỏ–vừa).
-  - `graph_motif_by_class.csv`: nhìn cột `member_rate` để so tỷ lệ tham gia motif (`one_in_one_out_chain`: Illicit `14.1%` > Licit `11.1%`; còn `fan_out`/`fan_in` Licit cao hơn nhiều).
-
----
-
-#### Tab 3 — `🤖 Bài 2: Tabular / GNN / Hybrid & SHAP` *(Trả lời câu hỏi: Mô hình nào thắng và vì sao?)*
-- **Bảng tổng hợp đầu tiên (`master_model_comparison.csv`):** Đọc cột **`test_pr_auc`** và **`test_f1`** để xếp hạng nhanh toàn bộ 8 mô hình (S2 Streaming đứng đầu, tiếp theo là Cây `full165`, Hybrid, GNN, cuối cùng là 3 mô hình Không giám sát). Nhìn thêm `pre_drift_f1` vs `post_drift_f1` để thấy mọi mô hình tĩnh đều tụt về `~0.02–0.04` sau t=43.
-- **4 bảng chi tiết (`Tabular`, `GNN`, `Hybrid`, `Unsupervised`):**
-  - `Tabular`: so sánh `local93` vs `full165` vs `+graph` qua 3 seed (`mean` ± `std`).
-  - `GNN`: so sánh `GraphSAGE` > `GCN` > `GAT`.
-  - `Hybrid`: so sánh 2 giao thức `A_standard` và `B_clean_fit` (chống rò rỉ embedding) → cho thấy ghép GNN embedding không thắng được `full165` thuần.
-  - `Unsupervised`: Isolation Forest (`0.247`) > Autoencoder (`0.123`) > LOF (`0.050`).
-- **Phần bổ sung Bước 6 (2-Hop & DeepWalk/SVD):** Biểu đồ cột cho thấy thêm `graph(P1) + 2hop + deepwalk` kéo `local93` từ `0.7511 → 0.7724` và đẩy `full165` lên đỉnh **`0.7942`**.
-- **4 hình giải thích bên dưới:**
-  - `SHAP Summary`: cho thấy nhóm đặc trưng tổng hợp 1-hop (`agg_*`) đóng góp lớn (38% tổng `|SHAP|`), giải thích vì sao Cây thắng GNN thuần.
-  - `Phân tích lỗi False Negative`: cho thấy phần lớn ca bỏ sót tập trung sau timestep 43 (vùng drift).
-  - `GNN Over-smoothing (1–4 lớp)`: đường hiệu năng tăng ở 2–3 lớp rồi giảm ở 4 lớp.
-  - `GNNExplainer Case Study`: tô đậm các cạnh dòng tiền quan trọng nhất quanh 1 giao dịch Illicit bắt đúng.
-
----
-
-#### Tab 4 — `📉 Bài 3: Concept Drift & Streaming` *(Trả lời câu hỏi: Khi dữ liệu trôi thì cứu mô hình thế nào?)*
-- **4 biểu đồ chính:**
-  - *Suy giảm hiệu năng & điểm sụp t=43*: đường F1 rơi thẳng đứng tại vạch đứt nét **`t=43`** (các cột xám ở t=45, 46 đánh dấu mẫu quá ít — chỉ 5 và 2 illicit — nên nhiễu).
-  - *Heatmap PSI*: ô càng **đỏ đậm** nghĩa là đặc trưng đó trôi càng mạnh so với tập train.
-  - *So sánh F1 của 5 chiến lược S1–S5*: theo dõi đường màu của **S2 (Sliding Window k=5)** phục hồi vượt trội so với **S1 (tĩnh)** ở các bước cuối.
-  - *Dịch chuyển phân phối điểm số*: hộp đỏ (Illicit) bị tụt sát xuống hộp xanh (Licit) từ t=43 trở đi → mô hình tĩnh không còn tách được 2 lớp.
-- **Các bảng phía dưới:**
-  - `p4_streaming_summary.csv`: so sánh gộp F1, `post_drift_f1`, số lần `n_retrains` và thời gian chạy `total_retrain_seconds` của S1–S5.
-  - `p4_streaming_ablation.csv`: chú ý 2 dòng **`S2_window5_d1`** và **`S2_window5_d2`** (nhãn đến trễ 1–2 timestep) — `post_drift_f1` tụt từ `0.528` xuống còn `0.086–0.101`, cho thấy hạn chế thực tế khi nhãn không có ngay.
-
----
-
-#### Tab 5 — `💰 Bài 4: Cost-Sensitive Threshold` *(Tương tác trực tiếp — Tối ưu ngưỡng theo chi phí)*
-1. **Chọn mô hình** và **kéo thanh trượt `C_FN / C_FP`** (thử kéo từ **`10`** lên **`100`**).
-2. **Đọc 4 ô KPI tự động cập nhật:**
-   - `Ngưỡng tối ưu (Val 29-34)`: ngưỡng cắt xác suất tốt nhất tìm được trên tập Validation (nhỏ hơn nhiều so với `0.5` khi phạt FN nặng).
-   - `Recall trước drift (35-42)` & số cảnh báo: trước drift, ngưỡng này bắt được tỷ lệ rất cao (vd `~88–94%`).
-   - `Recall sau drift (43-49)` & số cảnh báo: sau drift, cùng ngưỡng đó trên XGBoost tĩnh rơi mạnh xuống chỉ còn `~6–28%`.
-   - `Cost / Illicit (Trước → Sau)`: chi phí trung bình trên mỗi ca rửa tiền tăng vọt (vd `7.55 → 81.04` ở tỷ lệ 100) → chứng minh **bắt buộc phải hạ ngưỡng lại và cập nhật mô hình sau drift**.
-3. **2 biểu đồ bên dưới:**
-   - *Recall theo số cảnh báo phải điều tra*: trả lời trực tiếp câu hỏi nghiệp vụ *"điều tra K cảnh báo thì bắt được bao nhiêu % rửa tiền?"*
-   - *Độ bền ngưỡng chi phí trước và sau Drift*: đường đỏ (`post_drift`) nằm cao hơn hẳn đường xanh (`pre_drift`) ở mọi mức chi phí.
-
----
-
-### 5.4. Kịch bản bấm thử nhanh trong 2 phút (khi thuyết trình)
-
-1. Mở **Tab 1**, chọn **`Best Tabular (P2)`**, kéo **Timestep = `42`** → chỉ bảng Top-20 hầu hết là `Illicit`, bấm chọn 1 node để show **Ego Subgraph** + **Local TreeSHAP**.
-2. Vẫn ở **Tab 1**, kéo **Timestep = `49`**, chọn **`Baseline XGBoost (P0)`** (mô hình tĩnh bị sụp, cảnh báo rất kém) → đổi sang **`Streaming S2 Window-5 (P4, test only)`** để thấy mô hình cập nhật bắt lại giao dịch `Illicit` ngay lập tức.
-3. Lướt qua **Tab 3** (chỉ bảng `master_model_comparison.csv` + hình `2-Hop & DeepWalk`) và **Tab 4** (chỉ điểm sụp `t=43` + bảng `delay=1, 2`).
-4. Sang **Tab 5**, kéo thanh trượt **`C_FN / C_FP`** từ **`10` → `100`** để chứng minh trực tiếp ngưỡng cũ đội chi phí gấp >10 lần sau drift.
+- **Hạn chế:** Mỗi node đại diện cho một giao dịch chứ không phải địa chỉ ví (cần Elliptic++ để phân tích chuỗi ví); giả thuyết đóng cửa thị trường chợ đen quanh timestep 43 lấy từ tài liệu gốc, không chứng minh trực tiếp từ dữ liệu; hiệu năng của Sliding Window phụ thuộc vào tốc độ có nhãn mới; các timestep 45–46 có rất ít mẫu illicit (5 và 2 mẫu).
+- **Tham khảo:** Weber, M., Domeniconi, G., Chen, J., Weidele, D. K. I., Bellei, C., Robinson, T., & Leiserson, C. E. (2019). *Anti-Money Laundering in Bitcoin: Experimenting with Graph Convolutional Networks for Financial Forensics*. KDD Workshop on Anomaly Detection in Finance.
