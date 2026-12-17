@@ -23,7 +23,7 @@ Hệ thống đánh giá toàn diện vòng đời mô hình phát hiện giao d
   - Test: timesteps `35–49` (chỉ dùng đánh giá cuối cùng)
 - **Nguyên tắc chống rò rỉ:** Không dùng random split; scaler, PCA và ngưỡng chỉ fit trên train/validation; node `unknown` được giữ trong đồ thị cho message passing và các thuật toán không giám sát, nhưng bị loại khỏi loss và metric.
 
-> **Lưu ý về Git:** Các file dữ liệu lớn (`data/raw/*`, `data/processed/*`), trọng số mô hình (`outputs/models/*`) và vector dự đoán (`outputs/predictions/*`) được bỏ qua trong `.gitignore`. Đặt bộ dữ liệu gốc vào `data/raw/` và chạy pipeline ở Mục 5 để tái tạo.
+> **Lưu ý về Git:** Repository trên GitHub chỉ lưu mã nguồn (`src/`, `app/`, `configs/`, `tests/`) và `notebooks/`. Các thư mục dữ liệu (`data/`), kết quả thực nghiệm (`outputs/`) và báo cáo/slide (`report/`) được bỏ qua trong `.gitignore`. Đặt bộ dữ liệu gốc vào `data/raw/` và chạy pipeline ở Mục 5 để tái tạo.
 
 ## 3. Cấu trúc thư mục
 

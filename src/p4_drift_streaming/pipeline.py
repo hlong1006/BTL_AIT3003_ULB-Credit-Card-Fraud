@@ -12,9 +12,9 @@ writes every deliverable listed for P4:
 
 Usage
 -----
-    python -m src.p4_pipeline
-    python -m src.p4_pipeline --probs outputs/predictions/best_tabular_probs.npy
-    python -m src.p4_pipeline --skip-ablations
+    python -m src.p4_drift_streaming.pipeline
+    python -m src.p4_drift_streaming.pipeline --probs outputs/predictions/best_tabular_probs.npy
+    python -m src.p4_drift_streaming.pipeline --skip-ablations
 
 When P2/P3 deliver their probability vector, only the --probs argument
 changes; the drift analysis and S1/S5 are then computed on the best
@@ -30,7 +30,7 @@ import json
 import platform
 import subprocess
 
-# Allow running both as `python -m src.p4_pipeline` and `python src/p4_pipeline.py`.
+# Allow running both as `python -m src.p4_drift_streaming.pipeline` and `python src/p4_drift_streaming/pipeline.py`.
 sys.path.insert(
     0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 )

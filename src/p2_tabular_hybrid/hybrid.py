@@ -11,7 +11,7 @@ over-trust them. We therefore report two protocols:
                   ts 29-32 for fitting, ts 33-34 for early stopping, test ts 35-49.
                   Tabular-only is re-run under the SAME protocol for a fair comparison.
 
-Run:  python -m src.p2_hybrid
+Run:  python -m src.p2_tabular_hybrid.hybrid
 """
 import json
 

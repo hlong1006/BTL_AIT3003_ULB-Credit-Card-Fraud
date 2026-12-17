@@ -52,10 +52,12 @@ outputs/predictions/*
 !outputs/predictions/.gitkeep
 
 # =========================================================
-# Generated figures and tables
+# Generated figures, tables, subgraphs, and reports
 # =========================================================
 outputs/figures/*
 outputs/tables/*
+outputs/subgraphs/*
+report/
 
 !outputs/figures/.gitkeep
 !outputs/tables/.gitkeep

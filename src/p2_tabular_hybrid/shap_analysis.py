@@ -5,7 +5,7 @@ Questions answered:
   Q2. What distinguishes false negatives from true positives (degree, timestep, SHAP)?
 
 SHAP values use XGBoost's exact TreeSHAP (pred_contribs) -> margin (log-odds) space.
-Run:  python -m src.p2_shap
+Run:  python -m src.p2_tabular_hybrid.shap_analysis
 """
 import json
 

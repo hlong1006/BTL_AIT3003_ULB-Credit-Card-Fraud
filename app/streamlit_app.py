@@ -222,7 +222,7 @@ def local_shap_figure(model, x_row, feat_names, top_k=15):
 def show_figure_if_exists(filename, caption=None):
     path = FIG_DIR / filename
     if path.exists():
-        st.image(str(path), caption=caption or filename, use_container_width=True)
+        st.image(str(path), caption=caption or filename, width="stretch")
     else:
         st.info(f"Figure not found: `{filename}`")
 
@@ -231,7 +231,7 @@ def show_csv_if_exists(filename, max_rows=30):
     path = TABLE_DIR / filename
     if path.exists():
         df = pd.read_csv(path)
-        st.dataframe(df.head(max_rows), use_container_width=True)
+        st.dataframe(df.head(max_rows), width="stretch")
         return df
     st.info(f"Table not found: `{filename}`")
     return None
@@ -244,11 +244,10 @@ def show_csv_if_exists(filename, max_rows=30):
 def main():
     st.set_page_config(
         page_title="Elliptic Bitcoin AML - Graph & Drift Analytics",
-        page_icon="🔍",
         layout="wide",
     )
 
-    st.title("🔍 Phát hiện Rửa tiền trên Đồ thị Giao dịch Bitcoin Động (Elliptic)")
+    st.title("Phát hiện Rửa tiền trên Đồ thị Giao dịch Bitcoin Động (Elliptic)")
     st.caption(
         "AIT3003 Course Project — Graph EDA (P1) • Tabular & Hybrid + SHAP (P2) • "
         "GNN & GNNExplainer (P3) • Concept Drift & Streaming (P4) • Cost Optimization (P0)"
@@ -266,11 +265,11 @@ def main():
     gdf = load_graph_features()
 
     tabs = st.tabs([
-        "🔎 Transaction Explorer (Demo)",
-        "🕸️ Bài 1: Graph EDA",
-        "🤖 Bài 2: Tabular / GNN / Hybrid & SHAP",
-        "📉 Bài 3: Concept Drift & Streaming",
-        "💰 Bài 4: Cost-Sensitive Threshold",
+        "Transaction Explorer (Demo)",
+        "Bài 1: Graph EDA",
+        "Bài 2: Tabular / GNN / Hybrid & SHAP",
+        "Bài 3: Concept Drift & Streaming",
+        "Bài 4: Cost-Sensitive Threshold",
     ])
 
 
@@ -327,7 +326,7 @@ def main():
                     top_df[col] = gdf[col].to_numpy()[top_nodes]
 
         st.markdown(f"#### Top-{int(top_n)} giao dịch nghi vấn nhất tại Timestep {selected_t}")
-        st.dataframe(top_df, use_container_width=True, hide_index=True)
+        st.dataframe(top_df, width="stretch", hide_index=True)
 
         st.markdown("#### Phân tích chi tiết 1 giao dịch (Subgraph + Local TreeSHAP)")
         sel_col1, sel_col2 = st.columns([2, 1])
@@ -350,7 +349,7 @@ def main():
             fig_sub = build_ego_subgraph_figure(
                 selected_node, hops, out_adj, in_adj, data["y"], data["tx_ids"], probs
             )
-            st.plotly_chart(fig_sub, use_container_width=True)
+            st.plotly_chart(fig_sub, width="stretch")
             st.caption("Màu node: Đỏ = Illicit | Xanh lá = Licit | Xám = Unknown | Viền vàng = Node đang chọn.")
 
         with right_viz:
@@ -359,7 +358,7 @@ def main():
                 fig_shap = local_shap_figure(
                     xgb_model, data["X_full"][selected_node], feature_names_165(), top_k=15
                 )
-                st.plotly_chart(fig_shap, use_container_width=True)
+                st.plotly_chart(fig_shap, width="stretch")
                 st.caption(f"Exact TreeSHAP computed live via `{xgb_name}` (165 features).")
             else:
                 st.warning("No saved XGBoost model found in `outputs/models/` for local SHAP.")

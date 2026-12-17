@@ -5,7 +5,7 @@ Protocol: hyperparameters picked on validation PR-AUC (seed 42) -> best config r
 over SEEDS -> mean +- std. Models are fit on train timesteps only; test is never used
 for selection. Outputs probs for ALL nodes (for P0 cost + P4 drift).
 
-Run:  python -m src.p2_tabular
+Run:  python -m src.p2_tabular_hybrid.tabular
 """
 import json
 import time
