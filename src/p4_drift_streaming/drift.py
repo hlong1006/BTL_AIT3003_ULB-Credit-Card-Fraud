@@ -553,7 +553,7 @@ def detect_degradation_point(df, metric="f1", window=3, min_segment=3):
 # 7. FIGURES
 # =========================================================
 
-def plot_psi_heatmap(drift_df, path, top_n=30):
+def plot_psi_heatmap(drift_df, path, top_n=20):
     """
     Heatmap: top drifting features x test timesteps.
     """
@@ -567,7 +567,12 @@ def plot_psi_heatmap(drift_df, path, top_n=30):
         .reindex(top)
     )
 
-    fig, ax = plt.subplots(figsize=(12, 8))
+    y_labels = [
+        f.replace("agg_", "Tổng hợp ").replace("local_", "Cục bộ ")
+        for f in matrix.index
+    ]
+
+    fig, ax = plt.subplots(figsize=(10.5, 7))
 
     image = ax.imshow(
         matrix.to_numpy(),
@@ -578,21 +583,23 @@ def plot_psi_heatmap(drift_df, path, top_n=30):
     )
 
     ax.set_xticks(range(len(matrix.columns)))
-    ax.set_xticklabels(matrix.columns, rotation=0)
-    ax.set_yticks(range(len(matrix.index)))
-    ax.set_yticklabels(matrix.index, fontsize=8)
+    ax.set_xticklabels(matrix.columns, rotation=0, fontsize=9.5)
+    ax.set_yticks(range(len(y_labels)))
+    ax.set_yticklabels(y_labels, fontsize=9.5)
 
-    ax.set_xlabel("Timestep")
-    ax.set_ylabel("Feature (ranked by mean PSI)")
+    ax.set_xlabel("Mốc thời gian (Timestep)", fontsize=10.5)
+    ax.set_ylabel(f"Top {top_n} đặc trưng biến động mạnh", fontsize=10.5)
     ax.set_title(
-        "Feature drift: PSI vs training distribution (timesteps 1-28)\n"
-        "Colour clipped at PSI = 2.0; PSI > 0.25 = major shift"
+        "Mức độ dịch chuyển đặc trưng (PSI)",
+        fontsize=12.5,
+        fontweight="bold",
+        pad=10,
     )
 
-    fig.colorbar(image, ax=ax, label="PSI")
+    fig.colorbar(image, ax=ax, label="PSI (> 0.25: lệch mạnh)")
 
     fig.tight_layout()
-    fig.savefig(path, dpi=150, bbox_inches="tight")
+    fig.savefig(path, dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -634,55 +641,72 @@ def plot_drift_timeline(summary, path):
 def plot_per_timestep_metrics(df, path, changepoint=None):
     """
     F1 / precision / recall per timestep, with unreliable timesteps
-    (too few positives) drawn hollow and the detected change point
-    marked with a vertical line.
+    (too few positives) shaded and the detected change point marked.
     """
 
-    fig, axes = plt.subplots(2, 1, figsize=(11, 9), sharex=True)
+    fig, axes = plt.subplots(
+        2, 1, figsize=(10.5, 7.8), sharex=True,
+        gridspec_kw={"height_ratios": [1.3, 1.0]}
+    )
 
-    for metric, color, marker in [
-        ("f1", "#c0392b", "o"),
-        ("precision", "#2980b9", "s"),
-        ("recall", "#27ae60", "^")
+    for metric, label, color, marker in [
+        ("f1", "F1", "#c0392b", "o"),
+        ("precision", "Precision", "#2980b9", "s"),
+        ("recall", "Recall", "#27ae60", "^")
     ]:
 
         axes[0].plot(
             df["timestep"],
             df[metric],
             marker=marker,
+            linewidth=1.8,
             color=color,
-            label=metric.upper()
+            label=label
         )
 
     unreliable = df[~df["reliable"]]
 
-    for _, row in unreliable.iterrows():
-        axes[0].axvspan(row["timestep"] - 0.4, row["timestep"] + 0.4,
-                        color="grey", alpha=0.10, linewidth=0)
+    for i, (_, row) in enumerate(unreliable.iterrows()):
+        axes[0].axvspan(
+            row["timestep"] - 0.4, row["timestep"] + 0.4,
+            color="grey", alpha=0.14, linewidth=0,
+            label="Ít mẫu (<10)" if i == 0 else None
+        )
 
-    axes[0].set_ylabel("Score")
-    axes[0].set_ylim(-0.02, 1.02)
+    axes[0].set_ylabel("Điểm đánh giá", fontsize=10.5)
+    axes[0].set_ylim(-0.02, 1.04)
     axes[0].set_title(
-        "Per-timestep performance (grey = fewer than 10 illicit nodes, noisy)"
+        "Hiệu năng mô hình qua từng mốc thời gian",
+        fontsize=12.5,
+        fontweight="bold",
+        pad=10,
     )
-    axes[0].legend(ncol=3, loc="lower left")
+    axes[0].legend(ncol=4, loc="lower left", frameon=False, fontsize=9.5)
+    axes[0].grid(alpha=0.25)
 
-    axes[1].bar(df["timestep"], df["n_positive"], color="#7f8c8d", alpha=0.7)
-    axes[1].set_ylabel("Illicit nodes\n(evaluation support)")
-    axes[1].set_xlabel("Timestep")
+    axes[1].bar(df["timestep"], df["n_positive"], color="#7f8c8d", alpha=0.75)
+    axes[1].set_ylabel("Số giao dịch phi pháp", fontsize=10.5)
+    axes[1].set_xlabel("Mốc thời gian (Timestep)", fontsize=10.5)
+    axes[1].grid(axis="y", alpha=0.25)
+
+    for ax in axes:
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
 
     if changepoint is not None:
         for ax in axes:
-            ax.axvline(changepoint, color="black", linestyle="--", linewidth=1.5)
+            ax.axvline(changepoint, color="black", linestyle="--", linewidth=1.4)
         axes[0].annotate(
-            f"detected change point = {changepoint}",
+            f"Điểm sụp (t={changepoint})",
             xy=(changepoint, 0.05),
-            xytext=(changepoint - 6, 0.15),
-            arrowprops=dict(arrowstyle="->", color="black")
+            xytext=(changepoint - 4.2, 0.22),
+            fontsize=9.5,
+            fontweight="bold",
+            arrowprops=dict(arrowstyle="->", color="black", lw=1.2)
         )
 
     fig.tight_layout()
-    fig.savefig(path, dpi=150, bbox_inches="tight")
+    fig.savefig(path, dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 
