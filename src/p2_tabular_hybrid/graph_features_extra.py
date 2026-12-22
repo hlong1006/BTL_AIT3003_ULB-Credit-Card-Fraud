@@ -271,9 +271,9 @@ def main():
         color="#27ae60",
         label="F1 (Test)",
     )
-    for bar in list(b1) + list(b2):
+    for bar, err in zip(list(b1) + list(b2), list(test_agg["pr_auc_std"]) + list(test_agg["f1_std"])):
         h = bar.get_height()
-        ax.text(bar.get_x() + bar.get_width() / 2, h + 0.015, f"{h:.3f}", ha="center", va="bottom", fontsize=8)
+        ax.text(bar.get_x() + bar.get_width() / 2, h + err + 0.012, f"{h:.3f}", ha="center", va="bottom", fontsize=8)
     ax.set_xticks(x)
     ax.set_xticklabels(x_labels, rotation=0, ha="center", fontsize=9.5)
     ax.set_ylim(0, 1.0)
