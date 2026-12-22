@@ -96,11 +96,23 @@ def main():
             ax.set_title(f"SHAP summary - XGBoost [{cfg}] (exact TreeSHAP, log-odds)")
             fig.colorbar(sc, ax=ax, label="Feature value (low -> high)")
             fig.tight_layout(); fig.savefig(C.FIG_DIR / f"shap_summary_{cfg}.png", dpi=150); plt.close(fig)
-        top = imp.head(15).iloc[::-1]
-        colors = top.group.map({"local": "#1f77b4", "aggregated": "#ff7f0e", "graph(P1)": "#2ca02c"})
-        plt.figure(figsize=(7, 5)); plt.barh(top.feature, top.mean_abs_shap, color=colors)
-        plt.xlabel("mean |SHAP|"); plt.title(f"Top-15 features [{cfg}]  blue=local orange=aggregated green=graph")
-        plt.tight_layout(); plt.savefig(C.FIG_DIR / f"shap_top15_{cfg}.png", dpi=150); plt.close()
+        top = imp.head(15).iloc[::-1].copy()
+        top["label"] = top.feature.str.replace("local_", "Cục bộ ", regex=False).str.replace("agg_", "Tổng hợp ", regex=False)
+        color_map = {"local": "#1f77b4", "aggregated": "#ff7f0e", "graph(P1)": "#2ca02c"}
+        group_name_map = {"local": "Đặc trưng cục bộ", "aggregated": "Tổng hợp 1-hop", "graph(P1)": "Đồ thị (P1)"}
+        colors = top.group.map(color_map)
+        fig, ax = plt.subplots(figsize=(7.5, 5.2))
+        ax.barh(top.label, top.mean_abs_shap, color=colors)
+        for g in ["local", "aggregated", "graph(P1)"]:
+            if (top.group == g).any():
+                ax.barh([], [], color=color_map[g], label=group_name_map[g])
+        ax.set_xlabel("Độ đóng góp trung bình (|SHAP|)")
+        ax.set_title("Top 15 đặc trưng quan trọng nhất (TreeSHAP)", fontsize=12, fontweight="bold")
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.grid(axis="x", alpha=0.25)
+        ax.legend(loc="lower right", frameon=False)
+        fig.tight_layout(); fig.savefig(C.FIG_DIR / f"shap_top15_{cfg}.png", dpi=200); plt.close(fig)
 
         # ---- Q2 false negatives vs true positives
         def prof(nodes, label):

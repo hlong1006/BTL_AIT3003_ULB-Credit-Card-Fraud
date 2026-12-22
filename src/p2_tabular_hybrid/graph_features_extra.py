@@ -241,34 +241,50 @@ def main():
     test_agg = agg[agg["split"] == "test"].copy()
     x = np.arange(len(test_agg))
     width = 0.36
-    fig, ax = plt.subplots(figsize=(12, 5.5))
-    ax.bar(
+    label_map = {
+        "local93": "Cục bộ\n(93)",
+        "local93+graph(P1)": "+ Đồ thị\n(P1)",
+        "local93+2hop": "+ Láng giềng\n2-hop",
+        "local93+deepwalk_emb": "+ DeepWalk\n(SVD)",
+        "local93+graph+2hop+deepwalk": "Cục bộ +\nTất cả đồ thị",
+        "full165": "Đầy đủ\n(165)",
+        "full165+graph+2hop+deepwalk": "165 +\nTất cả đồ thị",
+    }
+    x_labels = [label_map.get(c, c) for c in test_agg["config"]]
+
+    fig, ax = plt.subplots(figsize=(11, 5.2))
+    b1 = ax.bar(
         x - width / 2,
         test_agg["pr_auc_mean"],
         width,
         yerr=test_agg["pr_auc_std"],
         capsize=4,
         color="#2980b9",
-        label="Test PR-AUC",
+        label="PR-AUC (Test)",
     )
-    ax.bar(
+    b2 = ax.bar(
         x + width / 2,
         test_agg["f1_mean"],
         width,
         yerr=test_agg["f1_std"],
         capsize=4,
         color="#27ae60",
-        label="Test F1 (thr=0.5)",
+        label="F1 (Test)",
     )
+    for bar in list(b1) + list(b2):
+        h = bar.get_height()
+        ax.text(bar.get_x() + bar.get_width() / 2, h + 0.015, f"{h:.3f}", ha="center", va="bottom", fontsize=8)
     ax.set_xticks(x)
-    ax.set_xticklabels(test_agg["config"], rotation=22, ha="right", fontsize=9)
+    ax.set_xticklabels(x_labels, rotation=0, ha="center", fontsize=9.5)
     ax.set_ylim(0, 1.0)
-    ax.set_ylabel("Score (mean ± std over 3 seeds)")
-    ax.set_title("XGBoost Ablation: 2-Hop Aggregation & Snapshot DeepWalk/SVD Embeddings")
-    ax.legend()
+    ax.set_ylabel("Điểm đánh giá (trung bình 3 seed)")
+    ax.set_title("Hiệu năng XGBoost khi bổ sung đặc trưng đồ thị", fontsize=12, fontweight="bold")
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.legend(frameon=False)
     ax.grid(axis="y", alpha=0.25)
     fig.tight_layout()
-    fig.savefig(C.FIG_DIR / "p2_extra_graph_features_comparison.png", dpi=150)
+    fig.savefig(C.FIG_DIR / "p2_extra_graph_features_comparison.png", dpi=200)
     plt.close(fig)
 
     print("\n=== TEST RESULTS (3 seeds mean ± std) ===")
