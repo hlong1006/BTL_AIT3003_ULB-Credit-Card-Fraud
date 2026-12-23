@@ -167,7 +167,7 @@ def build_ego_subgraph_figure(center_idx, hops, out_adj, in_adj, y, tx_ids, prob
         showlegend=False,
     )
 
-    color_map = {1: "#ef4444", 0: "#22c55e", -1: "#94a3b8"}
+    color_map = {1: "#b91c1c", 0: "#15803d", -1: "#94a3b8"}
     node_x, node_y, node_color, node_size, node_line, hover_text = [], [], [], [], [], []
 
     for u in G.nodes():
@@ -176,8 +176,8 @@ def build_ego_subgraph_figure(center_idx, hops, out_adj, in_adj, y, tx_ids, prob
         node_y.append(y0)
         node_color.append(color_map.get(int(y[u]), "#94a3b8"))
         is_center = u == center_idx
-        node_size.append(25 if is_center else 13)
-        node_line.append("#facc15" if is_center else "#0f172a")
+        node_size.append(23 if is_center else 12)
+        node_line.append("#d97706" if is_center else "#1e293b")
         hover_text.append(
             f"<b>Node #{u}</b> (Mã GD: {tx_ids[u]})<br>"
             f"Nhãn: {label_str(int(y[u]))}<br>"
@@ -221,7 +221,7 @@ def local_shap_figure(model, x_row, feat_names, top_k=15):
     order = np.argsort(np.abs(contribs))[::-1][:top_k][::-1]
     names = [feat_names[i] for i in order]
     vals = contribs[order]
-    colors = ["#ef4444" if v > 0 else "#3b82f6" for v in vals]
+    colors = ["#b91c1c" if v > 0 else "#1d4ed8" for v in vals]
 
     fig = go.Figure(
         go.Bar(
@@ -258,7 +258,7 @@ def build_master_comparison_chart(df_master: pd.DataFrame):
             y=df_plot["Mô hình"],
             x=df_plot["PR-AUC"],
             orientation="h",
-            marker_color="#3b82f6",
+            marker_color="#2563eb",
             text=df_plot["PR-AUC"].map(lambda v: f"{v:.3f}"),
             textposition="outside",
         )
@@ -269,7 +269,7 @@ def build_master_comparison_chart(df_master: pd.DataFrame):
             y=df_plot["Mô hình"],
             x=df_plot["F1 trước Drift"],
             orientation="h",
-            marker_color="#10b981",
+            marker_color="#0f766e",
             text=df_plot["F1 trước Drift"].map(lambda v: f"{v:.3f}"),
             textposition="outside",
         )
@@ -280,7 +280,7 @@ def build_master_comparison_chart(df_master: pd.DataFrame):
             y=df_plot["Mô hình"],
             x=df_plot["F1 sau Drift"],
             orientation="h",
-            marker_color="#f59e0b",
+            marker_color="#b45309",
             text=df_plot["F1 sau Drift"].map(lambda v: f"{v:.3f}"),
             textposition="outside",
         )
@@ -332,8 +332,8 @@ def build_live_cost_curve(p_vec, y_all, ts_all, val_m, model_label):
             y=pre_costs,
             mode="lines+markers",
             name="Trước Drift (35–42)",
-            line=dict(color="#10b981", width=3),
-            marker=dict(size=8),
+            line=dict(color="#0f766e", width=2.5),
+            marker=dict(size=7),
         )
     )
     fig.add_trace(
@@ -342,8 +342,8 @@ def build_live_cost_curve(p_vec, y_all, ts_all, val_m, model_label):
             y=post_costs,
             mode="lines+markers",
             name="Sau Drift (43–49)",
-            line=dict(color="#ef4444", width=3),
-            marker=dict(size=8),
+            line=dict(color="#b91c1c", width=2.5),
+            marker=dict(size=7),
         )
     )
     fig.update_layout(
@@ -624,114 +624,26 @@ def inject_custom_css():
         """
         <style>
         .block-container {
-            padding-top: 1.2rem;
-            padding-bottom: 2.4rem;
-            max-width: 1380px;
-        }
-        .hero-box {
-            padding: 1.45rem 1.75rem;
-            border-radius: 14px;
-            border: 1px solid rgba(59, 130, 246, 0.35);
-            background: linear-gradient(135deg, rgba(37, 99, 235, 0.24) 0%, rgba(14, 165, 233, 0.14) 50%, rgba(99, 102, 241, 0.18) 100%);
-            box-shadow: 0 8px 28px rgba(15, 23, 42, 0.16);
-            margin-bottom: 1.25rem;
-        }
-        .hero-title {
-            font-size: 1.85rem;
-            font-weight: 800;
-            margin: 0 0 0.4rem 0;
-            letter-spacing: -0.015em;
-            background: linear-gradient(90deg, #60a5fa, #38bdf8, #a78bfa);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .hero-sub {
-            font-size: 0.96rem;
-            opacity: 0.9;
-            margin: 0 0 0.85rem 0;
-            line-height: 1.5;
-        }
-        .badge-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.55rem;
-        }
-        .badge-pill {
-            font-size: 0.78rem;
-            font-weight: 600;
-            padding: 0.28rem 0.75rem;
-            border-radius: 999px;
-            border: 1px solid rgba(96, 165, 250, 0.4);
-            background: rgba(37, 99, 235, 0.16);
-        }
-        .badge-pill-warn {
-            font-size: 0.78rem;
-            font-weight: 600;
-            padding: 0.28rem 0.75rem;
-            border-radius: 999px;
-            border: 1px solid rgba(245, 158, 11, 0.45);
-            background: rgba(245, 158, 11, 0.16);
-        }
-        .phase-banner {
-            padding: 0.6rem 1rem;
-            border-radius: 10px;
-            font-size: 0.9rem;
-            font-weight: 600;
-            margin-bottom: 0.85rem;
-            border-left: 4px solid #3b82f6;
-            background: rgba(59, 130, 246, 0.12);
-        }
-        .phase-pre {
-            border-left-color: #10b981;
-            background: rgba(16, 185, 129, 0.12);
-        }
-        .phase-post {
-            border-left-color: #ef4444;
-            background: rgba(239, 68, 68, 0.14);
-        }
-        .phase-val {
-            border-left-color: #8b5cf6;
-            background: rgba(139, 92, 246, 0.12);
+            padding-top: 1.5rem;
+            padding-bottom: 2.5rem;
+            max-width: 1320px;
         }
         [data-testid="stMetric"] {
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            border-top: 3px solid #3b82f6;
-            border-radius: 12px;
-            padding: 0.9rem 1.05rem;
-            background: rgba(148, 163, 184, 0.06);
-            transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
-        }
-        [data-testid="stMetric"]:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 18px rgba(37, 99, 235, 0.18);
-            border-top-color: #38bdf8;
+            border: 1px solid rgba(128, 128, 128, 0.22);
+            border-radius: 6px;
+            padding: 0.75rem 0.95rem;
         }
         [data-testid="stMetricLabel"] {
-            font-size: 0.84rem;
-            opacity: 0.85;
-            font-weight: 600;
+            font-size: 0.82rem;
+            opacity: 0.78;
         }
         .stTabs [data-baseweb="tab-list"] {
-            gap: 0.45rem;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.25);
-            padding-bottom: 0.35rem;
+            gap: 1.2rem;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.25);
         }
         .stTabs [data-baseweb="tab"] {
-            padding: 0.55rem 1.15rem;
-            font-weight: 600;
-            border-radius: 9px;
-            transition: background 0.15s ease;
-        }
-        .stTabs [aria-selected="true"] {
-            background: rgba(59, 130, 246, 0.18) !important;
-            border-bottom: 2px solid #38bdf8 !important;
-        }
-        .section-card-title {
-            font-size: 1.05rem;
-            font-weight: 700;
-            margin-bottom: 0.4rem;
-            padding-left: 0.65rem;
-            border-left: 3.5px solid #38bdf8;
+            padding: 0.5rem 0.2rem;
+            font-weight: 500;
         }
         </style>
         """,
@@ -785,24 +697,11 @@ def main():
             """
         )
 
-    # Hero header
-    st.markdown(
-        """
-        <div class="hero-box">
-            <div class="hero-title">Phát hiện Rửa tiền trên Đồ thị Giao dịch Bitcoin Động (Elliptic)</div>
-            <div class="hero-sub">
-                Nền tảng phân tích mạng lưới dòng tiền, so sánh mô hình học máy &amp; GNN, giám sát Concept Drift theo thời gian thực và tối ưu ngưỡng cảnh báo theo chi phí nghiệp vụ.
-            </div>
-            <div class="badge-row">
-                <span class="badge-pill">203,769 giao dịch</span>
-                <span class="badge-pill">234,355 cạnh có hướng</span>
-                <span class="badge-pill">49 mốc thời gian</span>
-                <span class="badge-pill">Temporal Split 1–28 / 29–34 / 35–49</span>
-                <span class="badge-pill-warn">Điểm sụp Concept Drift: Timestep 43</span>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    # Clean header
+    st.title("Phát hiện Rửa tiền trên Đồ thị Giao dịch Bitcoin (Elliptic)")
+    st.caption(
+        "Tập dữ liệu Elliptic: 203,769 giao dịch, 234,355 cạnh có hướng, 49 mốc thời gian "
+        "(Train 1–28, Validation 29–34, Test 35–49, điểm sụp Concept Drift tại mốc 43)."
     )
 
     if not DATA_PATH.exists():
@@ -856,16 +755,18 @@ def main():
                 value=False,
             )
 
-        # Dynamic phase banner
+        # Native status note for selected timestep
         if selected_t <= 28:
-            phase_cls, phase_msg = "phase-banner", f"Timestep {selected_t} thuộc giai đoạn Huấn luyện (Train 1–28)."
+            st.info(f"Timestep {selected_t} — Giai đoạn Huấn luyện (Train 1–28).")
         elif selected_t <= 34:
-            phase_cls, phase_msg = "phase-banner phase-val", f"Timestep {selected_t} thuộc giai đoạn Tinh chỉnh (Validation 29–34)."
+            st.info(f"Timestep {selected_t} — Giai đoạn Tinh chỉnh (Validation 29–34).")
         elif selected_t < 43:
-            phase_cls, phase_msg = "phase-banner phase-pre", f"Timestep {selected_t} thuộc giai đoạn Kiểm thử ổn định (Test trước Drift 35–42)."
+            st.success(f"Timestep {selected_t} — Giai đoạn Kiểm thử ổn định (Test trước Drift 35–42).")
         else:
-            phase_cls, phase_msg = "phase-banner phase-post", f"Timestep {selected_t} thuộc giai đoạn SAU CONCEPT DRIFT (43–49) — mô hình tĩnh suy giảm mạnh, hãy so sánh với Streaming Cửa sổ trượt."
-        st.markdown(f'<div class="{phase_cls}">{phase_msg}</div>', unsafe_allow_html=True)
+            st.warning(
+                f"Timestep {selected_t} — Giai đoạn sau Concept Drift (43–49). "
+                "Mô hình tĩnh suy giảm mạnh tại đây; có thể đổi sang Streaming Cửa sổ trượt để so sánh."
+            )
 
         t_mask = data["timestep"] == selected_t
         t_indices = np.where(t_mask)[0]
@@ -900,10 +801,7 @@ def main():
                 if col in gdf.columns:
                     top_df[vn] = gdf[col].to_numpy()[top_nodes]
 
-        st.markdown(
-            f'<div class="section-card-title">Top {len(top_nodes)} giao dịch nghi vấn nhất tại Timestep {selected_t}</div>',
-            unsafe_allow_html=True,
-        )
+        st.markdown(f"#### Top {len(top_nodes)} giao dịch nghi vấn nhất tại Timestep {selected_t}")
         st.dataframe(
             top_df,
             width="stretch",
@@ -918,10 +816,7 @@ def main():
             },
         )
 
-        st.markdown(
-            '<div class="section-card-title">Phân tích chi tiết từng giao dịch (Đồ thị dòng tiền &amp; TreeSHAP)</div>',
-            unsafe_allow_html=True,
-        )
+        st.markdown("#### Phân tích chi tiết từng giao dịch (Đồ thị dòng tiền & TreeSHAP)")
         with st.container(border=True):
             sel_col1, sel_col2 = st.columns([3, 1])
             with sel_col1:
@@ -986,12 +881,12 @@ def main():
 
         c_t1, c_t2 = st.columns(2)
         with c_t1:
-            st.markdown('<div class="section-card-title">Kiểm định thống kê cấu trúc (Mann-Whitney U)</div>', unsafe_allow_html=True)
+            st.markdown("#### Kiểm định thống kê cấu trúc (Mann-Whitney U)")
             df_struct = load_clean_eda_struct_table()
             if df_struct is not None:
                 st.dataframe(df_struct, width="stretch", hide_index=True)
         with c_t2:
-            st.markdown('<div class="section-card-title">Tần suất xuất hiện Motif dòng tiền theo lớp</div>', unsafe_allow_html=True)
+            st.markdown("#### Tần suất xuất hiện Motif dòng tiền theo lớp")
             df_motif = load_clean_motif_table()
             if df_motif is not None:
                 st.dataframe(df_motif, width="stretch", hide_index=True)
@@ -1014,7 +909,7 @@ def main():
             with st.container(border=True):
                 st.plotly_chart(build_master_comparison_chart(df_master), width="stretch")
 
-            st.markdown('<div class="section-card-title">Bảng xếp hạng tổng hợp toàn bộ mô hình (Test 35–49)</div>', unsafe_allow_html=True)
+            st.markdown("#### Bảng xếp hạng tổng hợp toàn bộ mô hình (Test 35–49)")
             st.dataframe(
                 df_master,
                 width="stretch",
@@ -1031,26 +926,26 @@ def main():
         c_m1, c_m2 = st.columns(2)
         with c_m1:
             with st.container(border=True):
-                st.markdown('<div class="section-card-title">Nhóm dữ liệu bảng — Tabular (Test 35–49)</div>', unsafe_allow_html=True)
+                st.markdown("##### Nhóm dữ liệu bảng — Tabular (Test 35–49)")
                 df_tab = load_clean_tabular_table()
                 if df_tab is not None:
                     st.dataframe(df_tab, width="stretch", hide_index=True)
 
             with st.container(border=True):
-                st.markdown('<div class="section-card-title">Nhóm Mô hình lai — XGBoost + GNN (Test 35–49)</div>', unsafe_allow_html=True)
+                st.markdown("##### Nhóm Mô hình lai — XGBoost + GNN (Test 35–49)")
                 df_hyb = load_clean_hybrid_table()
                 if df_hyb is not None:
                     st.dataframe(df_hyb, width="stretch", hide_index=True)
 
         with c_m2:
             with st.container(border=True):
-                st.markdown('<div class="section-card-title">Nhóm Mạng nơ-ron đồ thị — GNN (Test 35–49)</div>', unsafe_allow_html=True)
+                st.markdown("##### Nhóm Mạng nơ-ron đồ thị — GNN (Test 35–49)")
                 df_gnn = load_clean_gnn_table()
                 if df_gnn is not None:
                     st.dataframe(df_gnn, width="stretch", hide_index=True)
 
             with st.container(border=True):
-                st.markdown('<div class="section-card-title">Nhóm Không giám sát — Outlier Detection (Test 35–49)</div>', unsafe_allow_html=True)
+                st.markdown("##### Nhóm Không giám sát — Outlier Detection (Test 35–49)")
                 df_unsup = load_clean_unsupervised_table()
                 if df_unsup is not None:
                     st.dataframe(
@@ -1064,7 +959,7 @@ def main():
 
         df_extra = load_clean_extra_graph_table()
         if df_extra is not None:
-            st.markdown('<div class="section-card-title">Kiểm chứng bổ sung đặc trưng 2-Hop &amp; DeepWalk/SVD (XGBoost)</div>', unsafe_allow_html=True)
+            st.markdown("#### Kiểm chứng bổ sung đặc trưng 2-Hop & DeepWalk/SVD (XGBoost)")
             c_x1, c_x2 = st.columns([1.15, 1.0])
             with c_x1:
                 with st.container(border=True):
@@ -1073,7 +968,7 @@ def main():
                 with st.container(border=True):
                     show_figure_if_exists("p2_extra_graph_features_comparison.png", "Hiệu năng XGBoost khi ghép thêm đặc trưng đồ thị")
 
-        st.markdown('<div class="section-card-title">Giải thích mô hình &amp; Phân tích lỗi</div>', unsafe_allow_html=True)
+        st.markdown("#### Giải thích mô hình & Phân tích lỗi")
         c_e1, c_e2 = st.columns(2)
         with c_e1:
             with st.container(border=True):
@@ -1103,7 +998,7 @@ def main():
             with st.container(border=True):
                 show_figure_if_exists("p4_score_distribution_drift.png", "Dịch chuyển phân phối điểm số dự đoán")
 
-        st.markdown('<div class="section-card-title">Tổng hợp hiệu năng &amp; chi phí cập nhật của 5 chiến lược (Test 35–49)</div>', unsafe_allow_html=True)
+        st.markdown("#### Tổng hợp hiệu năng & chi phí cập nhật của 5 chiến lược (Test 35–49)")
         df_s_sum = load_clean_streaming_table("p4_streaming_summary.csv")
         if df_s_sum is not None:
             st.dataframe(
@@ -1116,13 +1011,13 @@ def main():
                 },
             )
 
-        st.markdown('<div class="section-card-title">Thử nghiệm mở rộng: Kích thước cửa sổ &amp; Độ trễ nhãn (1–2 mốc thời gian)</div>', unsafe_allow_html=True)
+        st.markdown("#### Thử nghiệm mở rộng: Kích thước cửa sổ & Độ trễ nhãn (1–2 mốc thời gian)")
         df_s_abl = load_clean_streaming_table("p4_streaming_ablation.csv")
         if df_s_abl is not None:
             st.dataframe(df_s_abl, width="stretch", hide_index=True)
 
         if (FIG_DIR / "p4_cross_model_drift.png").exists():
-            st.markdown('<div class="section-card-title">So sánh suy giảm trước và sau Drift giữa các họ mô hình</div>', unsafe_allow_html=True)
+            st.markdown("#### So sánh suy giảm trước và sau Drift giữa các họ mô hình")
             with st.container(border=True):
                 show_figure_if_exists("p4_cross_model_drift.png", "Diễn biến hiệu năng các họ mô hình qua mốc 43")
 
@@ -1202,7 +1097,7 @@ def main():
             with st.container(border=True):
                 show_figure_if_exists("p4_cost_threshold_robustness.png", "So sánh chi phí trước và sau mốc drift 43")
 
-        st.markdown('<div class="section-card-title">Bảng chi phí chi tiết theo các mức tỷ lệ C_FN / C_FP</div>', unsafe_allow_html=True)
+        st.markdown("#### Bảng chi phí chi tiết theo các mức tỷ lệ C_FN / C_FP")
         df_cost = load_clean_cost_table()
         if df_cost is not None:
             st.dataframe(df_cost, width="stretch", hide_index=True)
